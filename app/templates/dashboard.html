@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Operations dashboard</h1>
+      <p>Live indicators computed from the incident database and the GIS layers. Refreshes automatically every 15 seconds.</p>
+    </div>
+    <label class="inline">Time window
+      <select id="days" style="width:auto">
+        <option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </select>
+    </label>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="charts">
+    <div class="chart-card wide"><h3>Incidents per day</h3><div class="chart-box"><canvas id="c-timeline"></canvas></div></div>
+    <div class="chart-card narrow"><h3>Incidents by type</h3><div class="chart-box"><canvas id="c-type"></canvas></div></div>
+    <div class="chart-card narrow"><h3>By severity</h3><div class="chart-box"><canvas id="c-sev"></canvas></div></div>
+    <div class="chart-card wide"><h3>Time of day (local)</h3><div class="chart-box"><canvas id="c-hour"></canvas></div></div>
+    <div class="chart-card"><h3>Districts with most incidents</h3><div class="chart-box"><canvas id="c-district"></canvas></div></div>
+    <div class="chart-card"><h3>Busiest hospitals (bed occupancy %)</h3><div class="chart-box"><canvas id="c-occ"></canvas></div></div>
+    <div class="chart-card full">
+      <h3>Least-served districts (population within 5 km of a hospital)</h3>
+      <div class="table-wrap" style="box-shadow:none;max-height:none">
+        <table class="data"><thead><tr><th>District</th><th class="num">Population</th><th class="num">Covered</th><th class="num">Coverage</th><th class="num">Mean distance</th></tr></thead>
+        <tbody id="t-coverage"></tbody></table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

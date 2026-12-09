@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CairoCare GIS{% endblock %} · CairoCare GIS</title>
+  <meta name="description" content="CairoCare GIS - Smart Emergency Response & Healthcare Accessibility GIS for Greater Cairo (IS 467 course project).">
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="page-{{ active }}">
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('pages.live_map') }}">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="30" height="30">
+      <span><strong>CairoCare</strong> GIS</span>
+    </a>
+    <button class="nav-toggle" aria-label="Toggle navigation" onclick="document.body.classList.toggle('nav-open')">&#9776;</button>
+    <nav class="mainnav">
+      <a href="{{ url_for('pages.live_map') }}" class="{{ 'active' if active == 'map' }}">Live Map</a>
+      <a href="{{ url_for('pages.dashboard') }}" class="{{ 'active' if active == 'dashboard' }}">Dashboard</a>
+      <a href="{{ url_for('pages.facilities') }}" class="{{ 'active' if active == 'facilities' }}">Facilities</a>
+      <a href="{{ url_for('pages.about') }}" class="{{ 'active' if active == 'about' }}">About</a>
+    </nav>
+    <div class="clock" id="clock" title="Local time"></div>
+  </header>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

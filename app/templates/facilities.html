@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Facilities{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Facility manager</h1>
+      <p>Update hospital capacity and status in real time. Changes are reflected immediately on the live map and in all analyses.</p>
+    </div>
+  </div>
+
+  <div class="layout-2">
+    <div>
+      <div class="toolbar">
+        <label>Search<input id="q" type="search" placeholder="Name or district…"></label>
+        <label>Type
+          <select id="type">
+            <option value="hospital">Hospitals</option>
+            <option value="ambulance">Ambulance points</option>
+            <option value="fire">Civil-defense stations</option>
+            <option value="">All</option>
+          </select>
+        </label>
+        <span id="count" class="hint" style="margin:0 0 8px"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Name</th><th>District</th><th class="num">Total beds</th><th class="num">Free beds</th><th class="num">Occupancy</th><th>Status</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="prose" style="padding:18px">
+      <h2>Add a facility</h2>
+      <p class="hint">Click the mini-map to set the location (must be inside the study area).</p>
+      <form id="add-form" novalidate>
+        <label>Name<input name="name" required minlength="3" maxlength="120" placeholder="e.g. New Capital Field Hospital"></label>
+        <div class="grid2">
+          <label>Type
+            <select name="type">
+              <option value="hospital">Hospital</option>
+              <option value="ambulance">Ambulance point</option>
+              <option value="fire">Civil-defense station</option>
+            </select>
+          </label>
+          <label>Ownership
+            <select name="ownership"><option>Public</option><option>Private</option><option>University</option><option>Military</option><option>Government</option></select>
+          </label>
+        </div>
+        <div class="grid2">
+          <label>Latitude<input name="lat" type="number" step="0.000001" required></label>
+          <label>Longitude<input name="lon" type="number" step="0.000001" required></label>
+        </div>
+        <div id="mini-map" class="mini-map"></div>
+        <div class="grid2">
+          <label>Total beds<input name="total_beds" type="number" min="0" value="0"></label>
+          <label>Free beds<input name="available_beds" type="number" min="0" value="0"></label>
+        </div>
+        <label>Specialties (comma separated)<input name="specialties" placeholder="Emergency,Trauma,ICU"></label>
+        <button class="btn btn-primary btn-block" type="submit">Add facility</button>
+      </form>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.FACILITY_STATUSES = {{ facility_statuses | tojson }};</script>
+<script src="{{ url_for('static', filename='js/facilities.js') }}"></script>
+{% endblock %}

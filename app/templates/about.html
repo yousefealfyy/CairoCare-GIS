@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>About CairoCare GIS</h1>
+      <p>IS 467 Geographical Information Systems · Course Project · Fall 2026 · Version {{ app_version }}</p>
+    </div>
+  </div>
+
+  <section class="prose">
+    <h2>The problem</h2>
+    <p>Greater Cairo is home to more than 20 million people. Emergency calls are still routed largely by phone and memory:
+      dispatchers cannot see on a map where incidents are, which ambulance point is closest, or which hospital
+      still has free beds and the right specialty. Neighbourhoods on the urban fringe (new cities, informal areas)
+      are far from hospitals, but there is no shared tool to measure that gap.</p>
+    <h2>Objectives</h2>
+    <ol>
+      <li>Map hospitals, ambulance points, civil-defense stations and districts of Greater Cairo in one web GIS.</li>
+      <li>Let citizens and operators report incidents on the map and get an automatic dispatch recommendation.</li>
+      <li>Find the nearest suitable facility and the driving route from any point.</li>
+      <li>Measure healthcare accessibility (service-area coverage, Thiessen zones, beds per capita).</li>
+      <li>Detect incident hot spots and recommend the best sites for new hospitals.</li>
+      <li>Give decision makers a live dashboard of key performance indicators.</li>
+    </ol>
+  </section>
+
+  <section class="prose">
+    <h2>GIS techniques used</h2>
+    <div class="tech-grid">
+      <div class="tech"><b>Proximity analysis</b>Haversine great-circle distance, k-nearest facility search.</div>
+      <div class="tech"><b>Buffer / service areas</b>Geodesic buffers around hospitals; population coverage per district.</div>
+      <div class="tech"><b>Thiessen polygons</b>Voronoi tessellation for district zones and hospital service zones.</div>
+      <div class="tech"><b>Point-in-polygon overlay</b>Ray-casting to assign incidents and facilities to districts.</div>
+      <div class="tech"><b>Dasymetric population surface</b>District populations spread over a 1 km grid of built-up area.</div>
+      <div class="tech"><b>Location–allocation</b>Greedy Maximal Covering Location Problem for new hospital sites.</div>
+      <div class="tech"><b>Hot-spot analysis</b>Getis-Ord Gi* statistic on a 1.5 km grid, plus kernel heat map.</div>
+      <div class="tech"><b>Network routing</b>OSRM road routing on OpenStreetMap, with straight-line fallback.</div>
+      <div class="tech"><b>Thematic mapping</b>Quantile choropleths, graduated symbols, interactive legend.</div>
+    </div>
+  </section>
+
+  <section class="prose">
+    <h2>Technology stack</h2>
+    <div class="tech-grid">
+      <div class="tech"><b>Back end</b>Python 3 · Flask (REST API, Jinja2 templates)</div>
+      <div class="tech"><b>Database</b>SQLite (relational, with constraints and indexes)</div>
+      <div class="tech"><b>Spatial engine</b>Custom pure-Python geometry library (spatial.py)</div>
+      <div class="tech"><b>Data format</b>GeoJSON (RFC 7946), CSV export</div>
+      <div class="tech"><b>Web mapping</b>Leaflet 1.9 · MarkerCluster · Leaflet.heat</div>
+      <div class="tech"><b>Charts</b>Chart.js 4</div>
+      <div class="tech"><b>Basemaps</b>OpenStreetMap · CARTO · Esri World Imagery</div>
+      <div class="tech"><b>Browser APIs</b>Fetch (AJAX polling), Geolocation, responsive CSS</div>
+      <div class="tech"><b>Testing</b>pytest unit, integration and API tests</div>
+    </div>
+  </section>
+
+  <section class="prose">
+    <h2>Project team</h2>
+    <div class="team">
+      <div class="member"><b>Omar Ashraf</b><br><small>ID: 200036952</small></div>
+      <div class="member"><b>Menna Mohamed Radad</b><br><small>ID: 200044471</small></div>
+      <div class="member"><b>Yousef Saeed</b><br><small>ID: 200048004</small></div>
+    </div>
+    <p class="hint" style="margin-top:12px">Supervised by Dr. Yasser ALHABIBI and T.A/ Mayar Adel · Faculty of Information Technology · Misr University for Science &amp; Technology (MUST)</p>
+  </section>
+
+  <section class="prose">
+    <h2>Data disclaimer</h2>
+    <p>Hospital names are real Greater Cairo hospitals, but their coordinates are approximate. All bed numbers, availability,
+      populations and incidents are <b>simulated for academic demonstration</b> and must not be used for real emergency decisions.
+      In an emergency in Egypt call <b>123</b> (ambulance), <b>180</b> (fire) or <b>122</b> (police).</p>
+  </section>
+</div>
+{% endblock %}

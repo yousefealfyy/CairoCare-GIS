@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Live Map{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/markercluster/MarkerCluster.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/markercluster/MarkerCluster.Default.css') }}">
+{% endblock %}
+{% block content %}
+<div class="map-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="kpi-strip">
+      <div class="kpi-mini"><span id="k-active">–</span><small>Active incidents</small></div>
+      <div class="kpi-mini"><span id="k-beds">–</span><small>Free hospital beds</small></div>
+      <div class="kpi-mini"><span id="k-cov">–</span><small>Pop. ≤ 5 km of hospital</small></div>
+    </div>
+
+    <div class="search-box">
+      <input id="search" type="search" placeholder="Search a district or facility…" autocomplete="off" aria-label="Search">
+      <ul id="search-results" class="search-results" hidden></ul>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="report" role="tab">Report</button>
+      <button class="tab" data-tab="nearest" role="tab">Nearest</button>
+      <button class="tab" data-tab="analysis" role="tab">Analysis</button>
+      <button class="tab" data-tab="incidents" role="tab">Incidents</button>
+    </div>
+
+    <!-- REPORT ------------------------------------------------------- -->
+    <section class="panel active" id="panel-report">
+      <h2>Report an emergency</h2>
+      <p class="hint">Click <b>Pick on map</b>, then click the incident location. The system finds the closest responder and a suitable hospital.</p>
+      <form id="report-form" novalidate>
+        <div class="row">
+          <button type="button" class="btn btn-outline" id="pick-report">📍 Pick on map</button>
+          <button type="button" class="btn btn-ghost" id="locate-report" title="Use device GPS">◎ My location</button>
+        </div>
+        <div class="coords" id="report-coords">No location selected</div>
+        <label>Incident type
+          <select name="type" required>
+            {% for t in incident_types %}<option>{{ t }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Severity
+          <div class="severity-picker">
+            {% for k, v in severity_labels.items() %}
+            <label class="sev sev-{{ k }}"><input type="radio" name="severity" value="{{ k }}" {{ 'checked' if k == 2 }}><span>{{ v }}</span></label>
+            {% endfor %}
+          </div>
+        </label>
+        <label>Description
+          <textarea name="description" rows="2" maxlength="500" placeholder="What happened? How many people are affected?"></textarea>
+        </label>
+        <label>Reporter (optional)
+          <input name="reporter" maxlength="80" placeholder="Name or call-sign">
+        </label>
+        <button type="submit" class="btn btn-danger btn-block">Submit report</button>
+      </form>
+      <div id="report-result"></div>
+    </section>
+
+    <!-- NEAREST ------------------------------------------------------ -->
+    <section class="panel" id="panel-nearest">
+      <h2>Find the nearest facility</h2>
+      <p class="hint">Proximity analysis using great-circle distance, then road routing (OSRM) for the selected facility.</p>
+      <div class="grid2">
+        <label>Facility type
+          <select id="near-type">
+            <option value="hospital">Hospital</option>
+            <option value="ambulance">Ambulance point</option>
+            <option value="fire">Civil-defense station</option>
+          </select>
+        </label>
+        <label>Specialty
+          <select id="near-spec">
+            <option value="">Any</option>
+            <option>ICU</option><option>Trauma</option><option>Burns</option><option>Cardiology</option>
+            <option>Neurosurgery</option><option>Pediatrics</option><option>Maternity</option>
+          </select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="near-beds" checked> Only hospitals with free beds</label>
+      <div class="row">
+        <button type="button" class="btn btn-outline" id="pick-nearest">📍 Pick on map</button>
+        <button type="button" class="btn btn-ghost" id="locate-nearest">◎ My location</button>
+      </div>
+      <div class="coords" id="nearest-coords">No origin selected</div>
+      <div id="nearest-results"></div>
+    </section>
+
+    <!-- ANALYSIS ----------------------------------------------------- -->
+    <section class="panel" id="panel-analysis">
+      <h2>Spatial analysis</h2>
+
+      <div class="card">
+        <h3>District thematic map</h3>
+        <label>Colour districts by
+          <select id="choropleth-var">
+            <option value="density_per_km2">Population density (people / km²)</option>
+            <option value="beds_per_10k">Hospital beds per 10,000 people</option>
+            <option value="incidents_30d">Incidents in the last 30 days</option>
+            <option value="coverage_pct">Population within service radius (%)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="card">
+        <h3>Service-area coverage</h3>
+        <label>Service radius: <b><span id="radius-val">5</span> km</b>
+          <input type="range" id="radius" min="1" max="15" step="0.5" value="5">
+        </label>
+        <div class="row">
+          <button class="btn btn-primary" id="run-coverage">Run coverage</button>
+          <button class="btn btn-ghost" id="clear-coverage">Clear</button>
+        </div>
+        <div id="coverage-result" class="result"></div>
+      </div>
+
+      <div class="card">
+        <h3>Optimal new hospital sites</h3>
+        <p class="hint">Maximal Covering Location Problem (greedy): picks sites that cover the most currently-unserved people.</p>
+        <div class="row">
+          <label class="inline">Sites <input type="number" id="n-sites" min="1" max="10" value="3"></label>
+          <button class="btn btn-primary" id="run-sites">Suggest sites</button>
+        </div>
+        <div id="sites-result" class="result"></div>
+      </div>
+
+      <div class="card">
+        <h3>More analyses</h3>
+        <div class="row wrap">
+          <button class="btn btn-outline" id="toggle-zones">Thiessen service zones</button>
+          <button class="btn btn-outline" id="toggle-hotspots">Incident hot spots (Gi*)</button>
+          <button class="btn btn-outline" id="toggle-heat">Heat map</button>
+        </div>
+        <div id="analysis-note" class="result"></div>
+      </div>
+
+      <div class="card">
+        <h3>Export data</h3>
+        <div class="downloads">
+          <a href="/api/export/hospitals.geojson">Hospitals</a>
+          <a href="/api/export/districts.geojson">Districts</a>
+          <a href="/api/export/incidents.geojson">Incidents</a>
+          <a href="/api/export/service-zones.geojson">Service zones</a>
+          <a href="/api/export/incidents.csv">Incidents (CSV)</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- INCIDENTS ---------------------------------------------------- -->
+    <section class="panel" id="panel-incidents">
+      <h2>Incident feed <span class="live-dot" title="Auto-refreshing"></span></h2>
+      <div class="grid2">
+        <label>Status
+          <select id="f-status">
+            <option value="reported,dispatched">Active</option>
+            <option value="">All</option>
+            <option value="reported">Reported</option>
+            <option value="dispatched">Dispatched</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </label>
+        <label>Type
+          <select id="f-type">
+            <option value="">All types</option>
+            {% for t in incident_types %}<option>{{ t }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <div id="incident-list" class="incident-list"></div>
+    </section>
+  </aside>
+
+  <div class="map-wrap">
+    <div id="map" aria-label="Map of Greater Cairo"></div>
+    <div class="pick-banner" id="pick-banner" hidden>Click on the map to choose a location <button class="btn btn-ghost btn-sm" id="cancel-pick">Cancel</button></div>
+    <button class="sidebar-toggle" id="sidebar-toggle" title="Show / hide panel">☰</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/markercluster/leaflet.markercluster.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet-heat/leaflet-heat.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}
